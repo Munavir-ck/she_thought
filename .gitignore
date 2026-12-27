@@ -1,0 +1,28 @@
+# Dependencies and generated builds
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local hosting settings and credentials
+.vercel/
+.netlify/
+.env*
+!.env.example
+*.pem
+*.key
+
+# Local diagnostics, caches and test output
+/tmp/
+*.log
+.eslintcache
+/coverage/
+/playwright-report/
+/test-results/
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

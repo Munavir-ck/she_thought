@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Image from "next/image";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, ChevronDown, Heart, MessageCircle, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { looks, modelImage, money, number, productById, productImage, products, swatches, sizing, whatsappNumber, type Piece } from "@/data/looks";
+import { variantKey, type Shop } from "./use-shop";
+
+type Listing = "Dresses" | "Wishlist";
+export type Panel =
+  | { kind: "look"; look: number; piece: number; from?: Listing }
+  | { kind: Listing | "Bag" | "All dresses" | "Menu" };
+
+type Props = {
+  panel: Panel | null;
+  shop: Shop;
+  change: (panel: Panel | null) => void;
+  navigate: (i: number) => void;
+};
+type OpenProps = Props & { panel: Panel };
+
+export function Panels(props: Props) {
+  return <AnimatePresence>
+    {props.panel && <Drawer {...props} panel={props.panel} />}
+  </AnimatePresence>;
+}
+
+function Drawer({ panel, change, shop, navigate }: OpenProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const less = useReducedMotion();
+  const { kind } = panel;
+  const title = kind === "look" ? looks[panel.look].name : kind === "Bag" ? "Shopping bag" : kind;
+  const from = kind === "look" ? panel.from : undefined;
+  const close = () => change(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    const old = document.body.style.overflow;
+    el.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      el.close();
+      document.body.style.overflow = old;
+    };
+  }, []);
+
+  return <dialog ref={dialog} aria-labelledby="panel-title" onCancel={e => { e.preventDefault(); close(); }}>
+    <motion.div className="scrim" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+    <motion.div className="drawer flex flex-col" initial={{ x: less ? 0 : "100%" }} animate={{ x: 0 }}
+      exit={{ x: less ? 0 : "100%", opacity: less ? 0 : 1 }}
+      transition={{ duration: less ? 0 : .44, ease: [.22, .75, .22, 1] }}>
+      <div className="drawer-head flex items-center justify-between gap-3">
+        {from && <button className="icon" onClick={() => change({ kind: from })} aria-label={`Back to ${from}`}><ArrowLeft /></button>}
+        <div className="flex-1">
+          <p className="label">{kind === "look" ? `Look ${number(panel.look + 1)} / ${number(looks.length)}` : "SHe THOUGHT"}</p>
+          <h2 id="panel-title">{title}{kind === "Bag" && <small> ({shop.count})</small>}</h2>
+        </div>
+        <button aria-label="Close panel" className="icon" onClick={close}><X /></button>
+      </div>
+      <motion.div key={kind} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-0 flex flex-col flex-1">
+        {kind === "look" && <LookPanel shop={shop} panel={panel} change={change} />}
+        {kind === "Bag" && <Bag shop={shop} close={close} />}
+        {kind === "Menu" && <div className="scroll menu-list">
+          <button onClick={close}>Runway <ArrowRight /></button>
+          {(["Dresses", "All dresses", "Wishlist", "Bag"] as const).map(name =>
+            <button key={name} onClick={() => change({ kind: name })}>{name} <ArrowRight /></button>)}
+        </div>}
+        {kind === "All dresses" && <div className="scroll grid grid-cols-2 gap-x-4 gap-y-5">
+          {looks.map((l, i) => <button className="look-tile" key={l.name} onClick={() => navigate(i)}>
+            <Image src={modelImage(l.pieces[0], shop.selection(l.pieces[0]).color)} alt="" width={600} height={1200} unoptimized />
+            <span>{number(i + 1)}</span> {l.name}
+          </button>)}
+        </div>}
+        {(kind === "Dresses" || kind === "Wishlist") &&
+          <ListingPanel kind={kind} shop={shop} change={change} />}
+      </motion.div>
+    </motion.div>
+  </dialog>;
+}
+
+function Favorite({ p, shop }: { p: Piece; shop: Shop }) {
+  const saved = shop.wishlist.includes(p.id);
+  return <button className="icon" aria-label={saved ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
+    aria-pressed={saved} onClick={() => shop.save(p.id)}>
+    <motion.span key={String(saved)} initial={{ scale: .78 }} animate={{ scale: 1 }}>
+      <Heart size={19} fill={saved ? "currentColor" : "none"} />
+    </motion.span>
+  </button>;
+}
+
+function Thumbnail({ p, color }: { p: Piece; color?: string }) {
+  return <Image className="thumb" src={productImage(p, color)} alt="" width={800} height={1200} unoptimized />;
+}
+
+function ListingPanel({ kind, shop, change }: Pick<Props, "shop" | "change"> & { kind: Listing }) {
+  const list = kind === "Wishlist" ? shop.wishlist.map(id => productById[id]) : products;
+  if (!list.length) return <Empty close={() => change(null)} wishlist />;
+  return <div className="scroll">
+    {list.map(p => {
+      const look = looks.findIndex(l => l.pieces.includes(p));
+      return <div className="piece-row flex items-center" key={p.id}>
+        <button className="flex flex-1 items-center gap-4 text-left" onClick={() =>
+          change({ kind: "look", look, piece: looks[look].pieces.indexOf(p), from: kind })}>
+          <Thumbnail p={p} />
+          <span><span className="label block mb-2">{looks[look].name}</span>{p.name}<span className="block mt-1">{money(p.price)}</span></span>
+        </button>
+        <Favorite p={p} shop={shop} />
+      </div>;
+    })}
+  </div>;
+}
+
+function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { panel: Extract<Panel, { kind: "look" }> }) {
+  const [expanded, expand] = useState(panel.piece);
+  const [error, setError] = useState("");
+  const container = useRef<HTMLDivElement>(null);
+  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
+  const { pieces } = looks[panel.look];
+  const less = useReducedMotion();
+
+  function add(items: Piece[]) {
+    const missing = items.find(p => !shop.selection(p).size);
+    if (missing) {
+      expand(pieces.indexOf(missing));
+      setError("Select a size for " + missing.name + ".");
+      return;
+    }
+    shop.add(items);
+    change({ kind: "Bag" });
+  }
+
+  useEffect(() => {
+    const parent = container.current?.closest("dialog");
+    if (parent) setDialog(parent);
+  }, []);
+
+  useEffect(() => {
+    if (expanded >= 0) {
+      const list = container.current!;
+      const item = list.children[expanded] as HTMLElement;
+      list.scrollTo({ top: item.offsetTop, behavior: less ? "instant" : "smooth" });
+    }
+  }, [expanded, less, error]);
+
+  return <>
+    {dialog && createPortal(
+      <motion.div className="detail-stage" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }} transition={{ duration: less ? 0 : .32 }}>
+        <button className="detail-back flex items-center gap-3" onClick={() => change(null)}>
+          <ArrowLeft size={19} /> Back to runway
+        </button>
+        <motion.div className="detail-model" initial={{ scale: less ? 1 : .88 }} animate={{ scale: 1 }}
+          transition={{ duration: .65, ease: [.17, .8, .3, 1] }}>
+          <div className="contact" />
+          <Image unoptimized draggable={false} width={600} height={1200} src={modelImage(pieces[0], shop.selection(pieces[0]).color)} alt={looks[panel.look].name} />
+          {pieces.map((p, i) =>
+            <button key={p.id} className="hotspot" aria-label={`Show ${p.name}`} aria-pressed={expanded === i}
+              style={{ left: p.pin.x + "%", top: p.pin.y + "%" }} onClick={() => { setError(""); expand(i); }}>
+              <span>{i + 1}</span><em>{p.name}</em>
+            </button>
+          )}
+        </motion.div>
+      </motion.div>, dialog
+    )}
+    <div className="scroll relative" ref={container}>
+      {pieces.map((p, i) => {
+        const open = i === expanded;
+        const variant = shop.selection(p);
+        return <div className="piece-row" key={p.id}>
+          <div className="flex items-center">
+            <button className="flex flex-1 gap-4 items-center text-left" aria-expanded={open}
+              onClick={() => { setError(""); expand(open ? -1 : i); }}>
+              <Thumbnail p={p} color={variant.color} />
+              <span className="flex-1">{p.name}
+                <span className="block my-1 text-xs muted">{variant.color} · {variant.size || "Choose size"}</span>
+                <span>{money(p.price)}</span>
+              </span>
+              <ChevronDown size={16} className={open ? "rotate-180" : ""} />
+            </button>
+            <Favorite p={p} shop={shop} />
+          </div>
+          {open && <motion.div className="picker" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="flex flex-wrap gap-2 items-center">
+              <span className="mr-2">Color · {variant.color}</span>
+              {p.colors.map(c => <button className="swatch" title={c} aria-label={c} aria-pressed={variant.color === c}
+                key={c} onClick={() => shop.choose(p, { color: c })}><span style={{ background: swatches[c] }} /></button>)}
+            </div>
+            {p.sizes.length > 1 && <fieldset className="mt-3">
+              <legend className="float-left leading-8">Size</legend>
+              <SizeGuide />
+              <div className="flex flex-wrap gap-1.5">
+                {p.sizes.map(s => <button className="size" aria-pressed={variant.size === s} key={s}
+                  onClick={() => { shop.choose(p, { size: s }); setError(""); }}>{s}</button>)}
+              </div>
+            </fieldset>}
+            {pieces.length > 1 && <button className="secondary mt-4 w-full" onClick={() => add([p])}>Add piece to bag <Plus size={16} /></button>}
+          </motion.div>}
+        </div>;
+      })}
+    </div>
+    <div className="drawer-foot">
+      {error && <p className="mb-3 text-sm text-red-900" role="alert">{error}</p>}
+      <div className="summary"><span>{pieces.length === 1 ? pieces[0].name : `Complete the look · ${pieces.length} pieces`}</span><span>{money(pieces.reduce((sum, p) => sum + p.price, 0))}</span></div>
+      <button className="primary w-full" onClick={() => add(pieces)}>{pieces.length === 1 ? "Add to bag" : "Add full look to bag"} <ShoppingBag size={17} /></button>
+    </div>
+  </>;
+}
+
+function SizeGuide() {
+  const modal = useRef<HTMLDialogElement>(null);
+  const [inches, setInches] = useState(false);
+  const chart = sizing.apparel;
+  return <>
+    <button className="block ml-auto mb-2 leading-8 underline underline-offset-4"
+      onClick={() => modal.current?.showModal()}>Size Guide</button>
+    <dialog ref={modal} className="guide" aria-label="Size Guide" onCancel={e => e.stopPropagation()}
+      onClick={e => { if (e.target === modal.current) modal.current.close(); }}>
+      <div>
+        <div className="flex justify-between items-center">
+          <h2>Size Guide</h2>
+          <button className="icon" aria-label="Close guide" onClick={() => modal.current?.close()}><X /></button>
+        </div>
+        <div className="flex gap-2 my-5">
+          {["cm", "inches"].map((unit,i) => <button className="size px-4" key={unit}
+            aria-pressed={inches === Boolean(i)} onClick={() => setInches(Boolean(i))}>{unit}</button>)}
+        </div>
+        <table>
+          <thead><tr>{chart.labels.map(l => <th key={l}>{l}</th>)}</tr></thead>
+          <tbody>{chart.sizes.map((s,i) => <tr key={s}><th scope="row">{s}</th>
+            {chart.measurements[i].map((v,j) => <td key={j}>{inches ? (v / 2.54).toFixed(1) : v}</td>)}
+          </tr>)}</tbody>
+        </table>
+        <p className="muted mt-5">Sample body measurements in {inches ? "inches" : "centimeters"}. Fit may vary by style.</p>
+      </div>
+    </dialog>
+  </>;
+}
+
+function Empty({ close, wishlist = false }: { close: () => void; wishlist?: boolean }) {
+  return <div className="m-auto text-center p-5">
+    {wishlist ? <Heart className="mx-auto mb-6" size={34} /> : <ShoppingBag className="mx-auto mb-6" size={34} />}
+    <h3>Your {wishlist ? "wishlist" : "bag"} is empty.</h3>
+    <button className="secondary mt-6" onClick={close}>Explore the runway <ArrowRight size={17} /></button>
+  </div>;
+}
+
+function Bag({ shop, close }: { shop: Shop; close: () => void }) {
+  if (!shop.bag.length) return <Empty close={close} />;
+  const subtotal = shop.bag.reduce((sum, line) => sum + line.quantity * productById[line.id].price, 0);
+  const message = [
+    "Hello SHe THOUGHT, I would like to order:",
+    "",
+    ...shop.bag.map((line, idx) => {
+      const p = productById[line.id];
+      return `${idx + 1}. ${p.name}\n   Color: ${line.color} | Size: ${line.size} | Qty: ${line.quantity} — ${money(p.price * line.quantity)}`;
+    }),
+    "",
+    `Subtotal: ${money(subtotal)}`,
+    "",
+    "Please confirm availability and delivery details.",
+  ].join("\n");
+  const cleanNumber = whatsappNumber.replace(/\D/g, "");
+  const whatsappUrl = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`;
+  return <>
+    <div className="scroll">
+      {shop.bag.map(line => {
+        const p = productById[line.id];
+        return <div className="piece-row flex items-center gap-4" key={variantKey(line)}>
+          <Thumbnail p={p} color={line.color} />
+          <div className="flex-1">
+            <div className="flex justify-between gap-2"><span>{p.name}</span>{money(p.price * line.quantity)}</div>
+            <p className="muted text-xs my-2">{line.color} · {line.size}</p>
+            <div className="flex items-center justify-between">
+              <div className="quantity flex items-center">
+                <button aria-label={`Decrease ${p.name}`} onClick={() => shop.quantity(line, line.quantity - 1)}><Minus size={13} /></button>
+                {line.quantity}
+                <button aria-label={`Increase ${p.name}`} onClick={() => shop.quantity(line, line.quantity + 1)}><Plus size={13} /></button>
+              </div>
+              <button className="underline underline-offset-4 text-xs" onClick={() => shop.quantity(line, 0)}>Remove</button>
+            </div>
+          </div>
+        </div>;
+      })}
+    </div>
+    <div className="drawer-foot">
+      <div className="summary"><span>Subtotal</span><span>{money(subtotal)}</span></div>
+      <a className="primary w-full" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+        <MessageCircle size={17} /> Order on WhatsApp
+      </a>
+      <button className="secondary w-full mt-2.5" onClick={close}>Continue shopping</button>
+    </div>
+  </>;
+}
