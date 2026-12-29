@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight, Heart, LayoutGrid, Menu, Pause, Play, Plus, ShoppingBag } from "lucide-react";
 import { MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
-import { looks, modelImage, money, number } from "@/data/looks";
+import { isComingSoon, isSoldOut, looks, modelImage, money, number, runwayLooks } from "@/data/looks";
 import { useRunway } from "@/components/use-runway";
 import { useShop } from "@/components/use-shop";
 import { Panels, type Panel } from "@/components/panels";
@@ -14,15 +14,18 @@ export default function Home() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const shop = useShop();
   const { index, step, go, paused, reduced, setHover, stage, cursor, bar, events, setPaused } = useRunway(panel !== null);
-  const active = looks[index];
+  const active = runwayLooks[index];
   const dress = active.pieces[0];
+  const activeColor = shop.selection(dress).color;
+  const dressComingSoon = isComingSoon(dress, activeColor);
+  const dressSoldOut = isSoldOut(dress, activeColor);
 
   function browseDresses() {
     document.getElementById("arrivals")?.scrollIntoView();
   }
 
   function addDress() {
-    if (!shop.selection(dress).size) return openLook(0);
+    if (dressComingSoon || dressSoldOut || !shop.selection(dress).size) return openLook(0);
     shop.add([dress]);
     setPanel({ kind: "Bag" });
   }
@@ -44,7 +47,7 @@ export default function Home() {
 
   function openLook(piece = 0) {
     setHover(false);
-    setPanel({ kind: "look", look: index, piece });
+    setPanel({ kind: "look", look: looks.indexOf(active), piece });
   }
   function navigateTo(i: number) {
     setPanel(null);
@@ -86,7 +89,7 @@ export default function Home() {
             <div className="stage-wrap">
               <div className="stage" ref={stage} tabIndex={0} role="group"
                 aria-label="Swipe or use the left and right arrow keys to change looks" {...events}>
-                {looks.map((look, i) => (
+                {runwayLooks.map((look, i) => (
                   <div key={look.name} className="performer" data-current={i === index} aria-hidden={i !== index}>
                     <div className="contact" />
                     <button className="model-button" tabIndex={i === index ? 0 : -1}
@@ -117,20 +120,27 @@ export default function Home() {
                 </button>}
                 <span>{number(index + 1)}</span>
                 <div className="ticks flex items-center" aria-label="Choose a look">
-                  {looks.map((l, i) => <button className="tick" key={l.name} aria-label={`Look ${i + 1}: ${l.name}`}
+                  {runwayLooks.map((l, i) => <button className="tick" key={l.name} aria-label={`Look ${i + 1}: ${l.name}`}
                     aria-current={i === index ? "true" : undefined} onClick={() => go(i)}>
                     <span className={i < index || (i === index && (paused || reduced)) ? "filled" : ""}>
                       {i === index && <span ref={bar} />}
                     </span>
                   </button>)}
                 </div>
-                <span className="muted">{number(looks.length)}</span>
+                <span className="muted">{number(runwayLooks.length)}</span>
               </div>
               <div className="look-caption text-center">
                 <h2 aria-live="polite" aria-atomic="true"><span key={active.name}>{active.name}</span></h2>
                 <button className="primary" onClick={() => openLook()}>Shop the dress <ArrowRight size={18} /></button>
-                <button className="complete" aria-label={`Add ${dress.name} · ${money(dress.price)} to bag`}
-                  onClick={addDress}>{dress.name} · {money(dress.price)} <Plus size={14} /></button>
+                <button className="complete" aria-label={
+                  dressComingSoon ? `Pre-book ${dress.name} · ${money(dress.price)}`
+                    : dressSoldOut ? `${dress.name} is sold out`
+                      : `Add ${dress.name} · ${money(dress.price)} to bag`
+                } onClick={addDress}>
+                  {dressComingSoon ? `Pre-book · ${dress.name} · ${money(dress.price)}`
+                    : dressSoldOut ? `Sold out · ${dress.name}`
+                      : <>{dress.name} · {money(dress.price)} <Plus size={14} /></>}
+                </button>
               </div>
               <button className="all-looks flex items-center justify-self-end" onClick={() => setPanel({ kind: "All dresses" })}>
                 <LayoutGrid size={17} /> All dresses

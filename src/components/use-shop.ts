@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { productById, type Piece } from "@/data/looks";
+import { isComingSoon, isSoldOut, productById, type Piece } from "@/data/looks";
 
 export type Variant = { id: string; color: string; size: string };
 export type Line = Variant & { quantity: number };
@@ -15,6 +15,8 @@ function read(): Store {
       bag: data.bag.filter((line: Line) => {
         const p = productById[line.id];
         return p?.sizes?.includes(line.size) && p.colors.includes(line.color)
+          && !isSoldOut(p, line.color)
+          && !isComingSoon(p, line.color)
           && Number.isSafeInteger(line.quantity) && line.quantity > 0;
       }),
       wishlist: data.wishlist.filter((id: string) => Object.hasOwn(productById, id)),
@@ -55,7 +57,7 @@ export function useShop() {
     const next = [...bag];
     for (const piece of items) {
       const v = selection(piece);
-      if (!v.size) return;
+      if (!v.size || isSoldOut(piece, v.color) || isComingSoon(piece, v.color)) return;
       const i = next.findIndex(line => variantKey(line) === variantKey(v));
       if (i < 0) next.push({ ...v, quantity: 1 });
       else next[i] = { ...next[i], quantity: next[i].quantity + 1 };

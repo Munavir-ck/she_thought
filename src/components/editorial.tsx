@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { ArrowRight, ArrowUp, Heart, Plus } from "lucide-react";
 import { useState } from "react";
-import { looks, money, dressImage, modelImage, swatches, type Category } from "@/data/looks";
+import { looks, money, dressImage, modelImage, isComingSoon, isSoldOut, swatches, type Category } from "@/data/looks";
 import type { Shop } from "./use-shop";
 import type { Panel } from "./panels";
 
@@ -32,18 +32,31 @@ export function Editorial({change, shop}: {
       </div>
       <div className="category-grid">
         {categories.map(name => {
-          const item = arrivals.find(({ product }) => product.category === name);
+          const matches = arrivals.filter(({ product }) => product.category === name);
+          const item = matches[0];
           if (!item) return null;
+          const single = matches.length === 1;
           return <article key={name}>
-            <a className="category-link" href="#arrivals" onClick={() => selectCategory(name)}>
-              <Image src={modelImage(item.product)} alt="" width={600} height={1200} unoptimized />
-              <h3>{name}</h3>
-              <span>View all</span>
-            </a>
-            {name === "Irani" && <button className="category-quick" aria-label="Quick shop Irani"
-              onClick={() => change({kind:"look", look:item.look, piece:item.piece})}>
-              <Plus size={18} />
-            </button>}
+            {single ? (
+              <button type="button" className="category-link"
+                onClick={() => change({ kind: "look", look: item.look, piece: item.piece })}>
+                <Image src={modelImage(item.product)} alt="" width={600} height={1200} unoptimized />
+                <h3>{name}</h3>
+                <span>View details</span>
+              </button>
+            ) : (
+              <>
+                <a className="category-link" href="#arrivals" onClick={() => selectCategory(name)}>
+                  <Image src={modelImage(item.product)} alt="" width={600} height={1200} unoptimized />
+                  <h3>{name}</h3>
+                  <span>View all ({matches.length})</span>
+                </a>
+                <button type="button" className="category-quick" aria-label={`Quick shop ${name}`}
+                  onClick={() => change({ kind: "look", look: item.look, piece: item.piece })}>
+                  <Plus size={18} />
+                </button>
+              </>
+            )}
           </article>;
         })}
       </div>
@@ -64,11 +77,17 @@ export function Editorial({change, shop}: {
           const saved = shop.wishlist.includes(p.id);
           const color = shop.selection(p).color;
           const worn = modelImage(p, color);
+          const soldOut = isSoldOut(p, color);
+          const comingSoon = isComingSoon(p, color);
+          const fullPhotoHover = lookData.runway === false;
           return <article className="arrival relative" key={p.id}>
             <button className="arrival-card text-left w-full" onClick={() => change({kind:"look",look,piece})}>
-              <span className="product-stage">
+              <span className="product-stage" data-soldout={soldOut ? "true" : undefined}>
                 <Image className="product-photo-img" src={dressImage(p, color)} alt="" unoptimized width={800} height={1000} />
-                <Image className="product-hover-img" src={worn} alt="" unoptimized width={600} height={1200} />
+                <Image className="product-hover-img" src={worn} alt="" unoptimized width={880} height={1100}
+                  data-photo={fullPhotoHover ? "true" : undefined} />
+                {soldOut && <span className="soldout-badge">Sold out</span>}
+                {comingSoon && <span className="comingsoon-badge">Coming soon</span>}
               </span>
             </button>
             <div className="arrival-meta">

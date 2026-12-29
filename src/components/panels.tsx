@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ChevronDown, Heart, MessageCircle, Minus, Plus, ShoppingBag, X } from "lucide-react";
-import { looks, modelImage, money, number, productById, productImage, products, swatches, sizing, whatsappNumber, type Piece } from "@/data/looks";
+import { dressImage, galleryImages, isComingSoon, isSoldOut, looks, modelImage, money, number, productById, productImage, products, runwayLooks, swatches, sizing, whatsappNumber, type Piece } from "@/data/looks";
 import { variantKey, type Shop } from "./use-shop";
 
 type Listing = "Dresses" | "Wishlist";
@@ -51,7 +51,16 @@ function Drawer({ panel, change, shop, navigate }: OpenProps) {
       <div className="drawer-head flex items-center justify-between gap-3">
         {from && <button className="icon" onClick={() => change({ kind: from })} aria-label={`Back to ${from}`}><ArrowLeft /></button>}
         <div className="flex-1">
-          <p className="label">{kind === "look" ? `Look ${number(panel.look + 1)} / ${number(looks.length)}` : "SHe THOUGHT"}</p>
+          <p className="label">{kind === "look"
+            ? (() => {
+              const p = looks[panel.look].pieces[0];
+              const c = shop.selection(p).color;
+              const status = isSoldOut(p, c) ? " · Sold out" : isComingSoon(p, c) ? " · Coming soon" : "";
+              return looks[panel.look].runway === false
+                ? `${p.category}${status}`
+                : `Look ${number(panel.look + 1)} / ${number(runwayLooks.length)}${status}`;
+            })()
+            : "SHe THOUGHT"}</p>
           <h2 id="panel-title">{title}{kind === "Bag" && <small> ({shop.count})</small>}</h2>
         </div>
         <button aria-label="Close panel" className="icon" onClick={close}><X /></button>
@@ -65,10 +74,24 @@ function Drawer({ panel, change, shop, navigate }: OpenProps) {
             <button key={name} onClick={() => change({ kind: name })}>{name} <ArrowRight /></button>)}
         </div>}
         {kind === "All dresses" && <div className="scroll grid grid-cols-2 gap-x-4 gap-y-5">
-          {looks.map((l, i) => <button className="look-tile" key={l.name} onClick={() => navigate(i)}>
-            <Image src={modelImage(l.pieces[0], shop.selection(l.pieces[0]).color)} alt="" width={600} height={1200} unoptimized />
-            <span>{number(i + 1)}</span> {l.name}
-          </button>)}
+          {looks.map((l, i) => {
+            const p = l.pieces[0];
+            const color = shop.selection(p).color;
+            const soldOut = isSoldOut(p, color);
+            const comingSoon = isComingSoon(p, color);
+            const fullPhoto = l.runway === false;
+            return <button className="look-tile relative" key={l.name}
+              onClick={() => fullPhoto ? change({ kind: "look", look: i, piece: 0 }) : navigate(runwayLooks.indexOf(l))}>
+              <div className="relative">
+                <Image src={fullPhoto ? dressImage(p, color) : modelImage(p, color)} alt=""
+                  width={fullPhoto ? 880 : 600} height={fullPhoto ? 1100 : 1200} unoptimized
+                  data-photo={fullPhoto ? "true" : undefined} />
+                {soldOut && <span className="soldout-badge">Sold out</span>}
+                {comingSoon && <span className="comingsoon-badge">Coming soon</span>}
+              </div>
+              <span>{number(i + 1)}</span> {l.name}
+            </button>;
+          })}
         </div>}
         {(kind === "Dresses" || kind === "Wishlist") &&
           <ListingPanel kind={kind} shop={shop} change={change} />}
@@ -101,7 +124,9 @@ function ListingPanel({ kind, shop, change }: Pick<Props, "shop" | "change"> & {
         <button className="flex flex-1 items-center gap-4 text-left" onClick={() =>
           change({ kind: "look", look, piece: looks[look].pieces.indexOf(p), from: kind })}>
           <Thumbnail p={p} />
-          <span><span className="label block mb-2">{looks[look].name}</span>{p.name}<span className="block mt-1">{money(p.price)}</span></span>
+          <span><span className="label block mb-2">{looks[look].name}</span>{p.name}
+            <span className="block mt-1">{money(p.price)}{isSoldOut(p) ? <span className="muted ml-2 text-xs">· Sold out</span> : isComingSoon(p) ? <span className="muted ml-2 text-xs">· Coming soon</span> : null}</span>
+          </span>
         </button>
         <Favorite p={p} shop={shop} />
       </div>;
@@ -115,9 +140,34 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
   const container = useRef<HTMLDivElement>(null);
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const { pieces } = looks[panel.look];
+  const hasCutout = looks[panel.look].runway !== false;
   const less = useReducedMotion();
+  const activePiece = pieces[expanded >= 0 ? expanded : 0];
+  const activeColor = shop.selection(activePiece).color;
+  const activeSoldOut = isSoldOut(activePiece, activeColor);
+  const activeComingSoon = isComingSoon(activePiece, activeColor);
+  const allSoldOut = pieces.every(p => isSoldOut(p, shop.selection(p).color));
+  const allComingSoon = !allSoldOut && pieces.every(p => isComingSoon(p, shop.selection(p).color));
+  const prebookMsg = [
+    "Hello SHe THOUGHT, I would like to pre-book:",
+    "",
+    ...pieces.map(p => {
+      const v = shop.selection(p);
+      return `• ${p.name}\n  Color: ${v.color} | Size: ${v.size || "To be confirmed"} — ${money(p.price)}`;
+    }),
+    "",
+    "Please notify me once it is available.",
+  ].join("\n");
+  const prebookUrl = `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(prebookMsg)}`;
+  const gallery = galleryImages(activePiece, activeColor);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const safePhoto = Math.min(photoIndex, gallery.length - 1);
+  const touchStartX = useRef<number | null>(null);
+  const stepPhoto = (delta: number) =>
+    setPhotoIndex((safePhoto + delta + gallery.length) % gallery.length);
 
   function add(items: Piece[]) {
+    if (items.some(p => isSoldOut(p, shop.selection(p).color) || isComingSoon(p, shop.selection(p).color))) return;
     const missing = items.find(p => !shop.selection(p).size);
     if (missing) {
       expand(pieces.indexOf(missing));
@@ -134,10 +184,10 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
   }, []);
 
   useEffect(() => {
-    if (expanded >= 0) {
-      const list = container.current!;
-      const item = list.children[expanded] as HTMLElement;
-      list.scrollTo({ top: item.offsetTop, behavior: less ? "instant" : "smooth" });
+    if (expanded > 0 || error) {
+      const list = container.current;
+      const item = list?.querySelectorAll<HTMLElement>(".piece-row")[expanded];
+      if (list && item) list.scrollTo({ top: item.offsetTop, behavior: less ? "instant" : "smooth" });
     }
   }, [expanded, less, error]);
 
@@ -148,30 +198,100 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
         <button className="detail-back flex items-center gap-3" onClick={() => change(null)}>
           <ArrowLeft size={19} /> Back to runway
         </button>
-        <motion.div className="detail-model" initial={{ scale: less ? 1 : .88 }} animate={{ scale: 1 }}
-          transition={{ duration: .65, ease: [.17, .8, .3, 1] }}>
-          <div className="contact" />
-          <Image unoptimized draggable={false} width={600} height={1200} src={modelImage(pieces[0], shop.selection(pieces[0]).color)} alt={looks[panel.look].name} />
-          {pieces.map((p, i) =>
-            <button key={p.id} className="hotspot" aria-label={`Show ${p.name}`} aria-pressed={expanded === i}
-              style={{ left: p.pin.x + "%", top: p.pin.y + "%" }} onClick={() => { setError(""); expand(i); }}>
-              <span>{i + 1}</span><em>{p.name}</em>
-            </button>
-          )}
-        </motion.div>
+        {hasCutout && safePhoto === 0 && activeComingSoon && (
+          <span className="comingsoon-badge detail-stage-badge">Coming soon</span>
+        )}
+        {hasCutout && safePhoto === 0 ? (
+          <motion.div className="detail-model" initial={{ scale: less ? 1 : .88 }} animate={{ scale: 1 }}
+            transition={{ duration: .65, ease: [.17, .8, .3, 1] }}>
+            <div className="contact" />
+            <Image unoptimized draggable={false} width={600} height={1200} src={gallery[0]} alt={`${activePiece.name} — ${activeColor}`} />
+            {pieces.map((p, i) =>
+              <button key={p.id} className="hotspot" aria-label={`Show ${p.name}`} aria-pressed={expanded === i}
+                style={{ left: p.pin.x + "%", top: p.pin.y + "%" }} onClick={() => { setError(""); expand(i); }}>
+                <span>{i + 1}</span><em>{p.name}</em>
+              </button>
+            )}
+          </motion.div>
+        ) : (
+          <motion.div key={gallery[safePhoto]} className="detail-photo"
+            initial={{ opacity: less ? 1 : 0, scale: less ? 1 : .98 }} animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: less ? 0 : .28, ease: [.22, .75, .22, 1] }}>
+            <Image unoptimized draggable={false} width={880} height={1100} src={gallery[safePhoto]}
+              alt={`${activePiece.name} — ${activeColor} detail ${safePhoto}`} />
+            {activeSoldOut && <span className="soldout-badge">Sold out</span>}
+            {activeComingSoon && <span className="comingsoon-badge">Coming soon</span>}
+          </motion.div>
+        )}
+        {gallery.length > 1 && <>
+          <button className="detail-nav prev" aria-label="Previous photo" onClick={() => stepPhoto(-1)}>
+            <ArrowLeft size={18} />
+          </button>
+          <button className="detail-nav next" aria-label="Next photo" onClick={() => stepPhoto(1)}>
+            <ArrowRight size={18} />
+          </button>
+          <div className="detail-thumbs" role="group" aria-label="Product photos">
+            {gallery.map((src, idx) => (
+              <button key={src} type="button" className="detail-thumb"
+                aria-label={`View photo ${idx + 1} of ${gallery.length}`}
+                aria-pressed={safePhoto === idx} onClick={() => setPhotoIndex(idx)}>
+                <Image src={src} alt="" width={104} height={132} unoptimized draggable={false}
+                  data-cutout={hasCutout && idx === 0 ? "true" : undefined} />
+              </button>
+            ))}
+          </div>
+        </>}
       </motion.div>, dialog
     )}
     <div className="scroll relative" ref={container}>
+      <div className="mobile-gallery">
+        <div className="mobile-gallery-main"
+          onTouchStart={e => { touchStartX.current = e.touches[0].clientX; }}
+          onTouchEnd={e => {
+            if (touchStartX.current === null || gallery.length < 2) return;
+            const dx = e.changedTouches[0].clientX - touchStartX.current;
+            touchStartX.current = null;
+            if (Math.abs(dx) > 40) stepPhoto(dx < 0 ? 1 : -1);
+          }}>
+          <Image unoptimized draggable={false} width={880} height={1100} src={gallery[safePhoto]}
+            alt={`${activePiece.name} — ${activeColor}`} data-cutout={hasCutout && safePhoto === 0 ? "true" : undefined} />
+          {activeSoldOut && <span className="soldout-badge">Sold out</span>}
+          {activeComingSoon && <span className="comingsoon-badge">Coming soon</span>}
+          {gallery.length > 1 && <>
+            <button type="button" className="mobile-gallery-nav prev" aria-label="Previous photo" onClick={() => stepPhoto(-1)}>
+              <ArrowLeft size={16} />
+            </button>
+            <button type="button" className="mobile-gallery-nav next" aria-label="Next photo" onClick={() => stepPhoto(1)}>
+              <ArrowRight size={16} />
+            </button>
+            <span className="mobile-gallery-count" aria-hidden="true">{safePhoto + 1} / {gallery.length}</span>
+          </>}
+        </div>
+        {gallery.length > 1 && (
+          <div className="mobile-gallery-thumbs" role="group" aria-label="Product photos">
+            {gallery.map((src, idx) => (
+              <button key={src} type="button" className="detail-thumb"
+                aria-label={`View photo ${idx + 1} of ${gallery.length}`}
+                aria-pressed={safePhoto === idx} onClick={() => setPhotoIndex(idx)}>
+                <Image src={src} alt="" width={112} height={140} unoptimized draggable={false}
+                  data-cutout={hasCutout && idx === 0 ? "true" : undefined} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {pieces.map((p, i) => {
         const open = i === expanded;
         const variant = shop.selection(p);
+        const pieceSoldOut = isSoldOut(p, variant.color);
+        const pieceComingSoon = isComingSoon(p, variant.color);
         return <div className="piece-row" key={p.id}>
           <div className="flex items-center">
             <button className="flex flex-1 gap-4 items-center text-left" aria-expanded={open}
               onClick={() => { setError(""); expand(open ? -1 : i); }}>
               <Thumbnail p={p} color={variant.color} />
               <span className="flex-1">{p.name}
-                <span className="block my-1 text-xs muted">{variant.color} · {variant.size || "Choose size"}</span>
+                <span className="block my-1 text-xs muted">{variant.color} · {pieceSoldOut ? "Sold out" : pieceComingSoon ? (variant.size ? `${variant.size} · Coming soon` : "Coming soon · Pre-book") : (variant.size || "Choose size")}</span>
                 <span>{money(p.price)}</span>
               </span>
               <ChevronDown size={16} className={open ? "rotate-180" : ""} />
@@ -179,6 +299,12 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
             <Favorite p={p} shop={shop} />
           </div>
           {open && <motion.div className="picker" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            {pieceComingSoon && (
+              <p className="comingsoon-note">
+                <strong>Coming soon</strong>
+                Studio preview shown; real photographs are on the way. Choose your size below to pre-book on WhatsApp.
+              </p>
+            )}
             <div className="flex flex-wrap gap-2 items-center">
               <span className="mr-2">Color · {variant.color}</span>
               {p.colors.map(c => <button className="swatch" title={c} aria-label={c} aria-pressed={variant.color === c}
@@ -188,11 +314,13 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
               <legend className="float-left leading-8">Size</legend>
               <SizeGuide />
               <div className="flex flex-wrap gap-1.5">
-                {p.sizes.map(s => <button className="size" aria-pressed={variant.size === s} key={s}
+                {p.sizes.map(s => <button className="size" disabled={pieceSoldOut} aria-pressed={!pieceSoldOut && variant.size === s} key={s}
                   onClick={() => { shop.choose(p, { size: s }); setError(""); }}>{s}</button>)}
               </div>
             </fieldset>}
-            {pieces.length > 1 && <button className="secondary mt-4 w-full" onClick={() => add([p])}>Add piece to bag <Plus size={16} /></button>}
+            {pieces.length > 1 && <button className="secondary mt-4 w-full" disabled={pieceSoldOut} onClick={() => add([p])}>
+              {pieceSoldOut ? "Sold out" : <>Add piece to bag <Plus size={16} /></>}
+            </button>}
           </motion.div>}
         </div>;
       })}
@@ -200,7 +328,15 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
     <div className="drawer-foot">
       {error && <p className="mb-3 text-sm text-red-900" role="alert">{error}</p>}
       <div className="summary"><span>{pieces.length === 1 ? pieces[0].name : `Complete the look · ${pieces.length} pieces`}</span><span>{money(pieces.reduce((sum, p) => sum + p.price, 0))}</span></div>
-      <button className="primary w-full" onClick={() => add(pieces)}>{pieces.length === 1 ? "Add to bag" : "Add full look to bag"} <ShoppingBag size={17} /></button>
+      {allSoldOut ? (
+        <button className="primary soldout-btn w-full" disabled>Sold out</button>
+      ) : allComingSoon ? (
+        <a className="primary w-full" href={prebookUrl} target="_blank" rel="noopener noreferrer">
+          <MessageCircle size={17} /> Pre-book on WhatsApp
+        </a>
+      ) : (
+        <button className="primary w-full" onClick={() => add(pieces)}>{pieces.length === 1 ? "Add to bag" : "Add full look to bag"} <ShoppingBag size={17} /></button>
+      )}
     </div>
   </>;
 }

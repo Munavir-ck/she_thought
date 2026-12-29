@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { looks } from "@/data/looks";
+import { runwayLooks } from "@/data/looks";
 
-const count = looks.length;
+const count = runwayLooks.length;
 const wrap = (n: number) => ((n % count) + count) % count;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const perspective = 1500;
