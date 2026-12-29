@@ -22,6 +22,7 @@ export const swatches: Record<string, string> = {
   "Dusty Mauve": "#cd757d",
   "Olive Moss": "#7d8b1a",
   "Slate Blue": "#4b6182",
+  "Ash Slate": "#6d7480",
   "Powder Blue": "#a5bac2",
   Emerald: "#164530",
   Wine: "#811328",
@@ -192,6 +193,20 @@ export const looks: Look[] = [
             "/looks/lavender-pinstripe-2.webp",
             "/looks/lavender-pinstripe-3.webp",
           ],
+        },
+      },
+    }],
+  },
+  {
+    name: "Fine Pinstripe Irani", model: "/looks/ash-pinstripe-irani.webp", runway: false,
+    pieces: [{
+      id: "ash-pinstripe-irani", name: "Fine Pinstripe Cuffed Irani Dress", category: "Irani",
+      price: 145, sizes: apparel, colors: ["Ash Slate"], pin: { x: 50, y: 42 },
+      variants: {
+        "Ash Slate": {
+          dressImage: "/looks/ash-pinstripe-irani.webp",
+          modelImage: "/looks/ash-pinstripe-irani.webp",
+          detailImages: ["/looks/ash-pinstripe-irani.webp"],
         },
       },
     }],
