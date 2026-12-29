@@ -111,7 +111,9 @@ function Favorite({ p, shop }: { p: Piece; shop: Shop }) {
 }
 
 function Thumbnail({ p, color }: { p: Piece; color?: string }) {
-  return <Image className="thumb" src={productImage(p, color)} alt="" width={800} height={1200} unoptimized />;
+  const src = productImage(p, color);
+  return <Image className="thumb" src={src} alt="" width={800} height={1200} unoptimized
+    data-cutout={src === modelImage(p, color) ? "true" : undefined} />;
 }
 
 function ListingPanel({ kind, shop, change }: Pick<Props, "shop" | "change"> & { kind: Listing }) {
@@ -149,14 +151,14 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
   const allSoldOut = pieces.every(p => isSoldOut(p, shop.selection(p).color));
   const allComingSoon = !allSoldOut && pieces.every(p => isComingSoon(p, shop.selection(p).color));
   const prebookMsg = [
-    "Hello SHe THOUGHT, I would like to pre-book:",
+    "Hello SHe THOUGHT, I would like to pre-order / get more details about:",
     "",
     ...pieces.map(p => {
       const v = shop.selection(p);
       return `• ${p.name}\n  Color: ${v.color} | Size: ${v.size || "To be confirmed"} — ${money(p.price)}`;
     }),
     "",
-    "Please notify me once it is available.",
+    "Please share availability and more details.",
   ].join("\n");
   const prebookUrl = `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(prebookMsg)}`;
   const gallery = galleryImages(activePiece, activeColor);
@@ -302,7 +304,7 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
             {pieceComingSoon && (
               <p className="comingsoon-note">
                 <strong>Coming soon</strong>
-                Studio preview shown; real photographs are on the way. Choose your size below to pre-book on WhatsApp.
+                Available for pre-order. Choose your color and size, then message us on WhatsApp to pre-order or ask for more details.
               </p>
             )}
             <div className="flex flex-wrap gap-2 items-center">
@@ -332,7 +334,7 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
         <button className="primary soldout-btn w-full" disabled>Sold out</button>
       ) : allComingSoon ? (
         <a className="primary w-full" href={prebookUrl} target="_blank" rel="noopener noreferrer">
-          <MessageCircle size={17} /> Pre-book on WhatsApp
+          <MessageCircle size={17} /> Pre-order &amp; details on WhatsApp
         </a>
       ) : (
         <button className="primary w-full" onClick={() => add(pieces)}>{pieces.length === 1 ? "Add to bag" : "Add full look to bag"} <ShoppingBag size={17} /></button>

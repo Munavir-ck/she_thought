@@ -6,7 +6,7 @@ import type { Shop } from "./use-shop";
 import type { Panel } from "./panels";
 
 type Filter = "All" | Category;
-const categories: Category[] = ["Irani", "Kurti Sets", "Anarkali Sets", "Shirt Dresses", "Polka Dot Dresses", "Partywear"];
+const categories: Category[] = ["Irani", "Kurti Sets", "Anarkali Sets", "Shirt Dresses", "Polka Dot Dresses"];
 const filters: Filter[] = ["All", ...categories];
 const arrivals = looks.flatMap((lookData, i) =>
   lookData.pieces.map((product, piece) => ({ product, piece, look: i, lookData })));
@@ -83,7 +83,8 @@ export function Editorial({change, shop}: {
           return <article className="arrival relative" key={p.id}>
             <button className="arrival-card text-left w-full" onClick={() => change({kind:"look",look,piece})}>
               <span className="product-stage" data-soldout={soldOut ? "true" : undefined}>
-                <Image className="product-photo-img" src={dressImage(p, color)} alt="" unoptimized width={800} height={1000} />
+                <Image className="product-photo-img" src={dressImage(p, color)} alt="" unoptimized width={800} height={1000}
+                  data-cutout={dressImage(p, color) === worn && !fullPhotoHover ? "true" : undefined} />
                 <Image className="product-hover-img" src={worn} alt="" unoptimized width={880} height={1100}
                   data-photo={fullPhotoHover ? "true" : undefined} />
                 {soldOut && <span className="soldout-badge">Sold out</span>}

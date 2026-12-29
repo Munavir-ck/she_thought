@@ -330,6 +330,7 @@ dialog::backdrop { background: transparent; }
 .piece-row { padding: 20px 0; font-weight: 550; font-size: 14px; border-bottom: 1px solid var(--rule); }
 .piece-row:last-child { border: none; }
 .thumb { width: 72px; height: 92px; padding: 0; background: #f0ede6; object-fit: cover; }
+.thumb[data-cutout="true"] { object-fit: contain; object-position: center bottom; padding: 4px 4px 0; background: #f0ede6; }
 .picker { padding-top: 17px; font-size: 13px; font-weight: 500; }
 .size { min-width: 40px; height: 38px; border: 1px solid #22170b38; }
 .size[aria-pressed=true] { background: var(--ink); color: white; }
@@ -504,6 +505,12 @@ html { scroll-behavior: smooth; }
   object-position: center;
   transition: opacity .45s var(--ease), transform .7s var(--ease);
 }
+.product-photo-img[data-cutout="true"] {
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 12px 12px 0;
+  background: linear-gradient(180deg, #faf8f4 0%, #efebe3 100%);
+}
 .product-hover-img {
   position: absolute;
   inset: 0;
@@ -603,21 +610,16 @@ footer a:hover, footer button:hover { text-decoration: underline; text-underline
 }
 .category-grid {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr 1.35fr;
+  grid-template-columns: 1.25fr 1fr 1fr;
   grid-template-rows: repeat(2, 1fr);
   gap: 1.9vw;
-  aspect-ratio: 2.25;
+  aspect-ratio: 2.05;
 }
 .category-grid article { position: relative; background: #e3e7de; }
 .category-grid article:first-child { grid-row: span 2; background: #eae7df; }
 .category-grid article:nth-child(2) { background: #f0e6d6; }
 .category-grid article:nth-child(4) { background: #e4e5eb; }
-.category-grid article:nth-child(5) { background: #f5ecd2; }
-.category-grid article:last-child { background: #e1ebee; }
-@media (min-width: 761px) {
-  .category-grid article:last-child { grid-area: 1 / 4 / 3 / 5; }
-  .category-grid article:last-child img { width: 65%; right: 0; bottom: 18%; height: 80%; }
-}
+.category-grid article:nth-child(5) { background: #f3e9e4; }
 .category-link {
   position: absolute;
   inset: 0;
@@ -672,7 +674,8 @@ footer a:hover, footer button:hover { text-decoration: underline; text-underline
 @media (max-width: 760px) {
   .category-grid { grid-template-columns: 1fr 1fr; aspect-ratio: auto; grid-template-rows: auto; gap: 12px; }
   .category-grid article { height: 65vw; }
-  .category-grid article:nth-child(n+1) { grid-area: auto; }
+  .category-grid article:first-child { grid-column: span 2; height: 72vw; }
+  .category-grid article:nth-child(n+2) { grid-area: auto; }
 
   .category-link { padding: 12px; gap: 5px; }
   .category-grid article:nth-child(n) img { width: 100%; right: 0; bottom: 30%; height: 67%; }

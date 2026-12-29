@@ -1,4 +1,4 @@
-export type Category = "Anarkali Sets" | "Kurti Sets" | "Irani" | "Shirt Dresses" | "Polka Dot Dresses" | "Partywear";
+export type Category = "Anarkali Sets" | "Kurti Sets" | "Irani" | "Shirt Dresses" | "Polka Dot Dresses";
 export type ColorMedia = { dressImage: string; modelImage: string; detailImages?: string[]; soldOut?: boolean; comingSoon?: boolean };
 export type Piece = {
   id: string;
@@ -17,10 +17,10 @@ export type Look = { name: string; model: string; runway?: boolean; pieces: Piec
 export const swatches: Record<string, string> = {
   "Sage Green": "#7f8f82",
   "Rose Pink": "#cf6d7a",
-  Sand: "#ecceac",
-  Cocoa: "#935035",
+  Sand: "#d3bd9c",
+  Cocoa: "#5f391e",
   "Dusty Mauve": "#cd757d",
-  "Olive Moss": "#b7af30",
+  "Olive Moss": "#7d8b1a",
   "Slate Blue": "#4b6182",
   "Powder Blue": "#a5bac2",
   Emerald: "#164530",
@@ -47,10 +47,23 @@ export const looks: Look[] = [
     pieces: [
       {
         id: "anarkali-sage", name: "Floral Dupatta Anarkali Set", category: "Anarkali Sets", price: 165,
-        colors: ["Sage Green", "Rose Pink"], sizes: apparel, pin: { x: 52, y: 42 },
+        colors: ["Sage Green", "Rose Pink"], sizes: apparel, comingSoon: true, pin: { x: 52, y: 42 },
         variants: {
-          "Sage Green": { dressImage: "/looks/anarkali-sage-detail.webp", modelImage: "/looks/anarkali-sage-model.webp" },
-          "Rose Pink": { dressImage: "/looks/anarkali-rose-detail.webp", modelImage: "/looks/anarkali-rose-model.webp" },
+          "Sage Green": {
+            dressImage: "/looks/anarkali-sage-detail.webp",
+            modelImage: "/looks/anarkali-sage-model.webp",
+            detailImages: ["/looks/anarkali-sage-editorial-1.webp", "/looks/anarkali-sage-detail.webp"],
+          },
+          "Rose Pink": {
+            dressImage: "/looks/anarkali-rose-detail.webp",
+            modelImage: "/looks/anarkali-rose-model.webp",
+            detailImages: [
+              "/looks/anarkali-rose-editorial-1.webp",
+              "/looks/anarkali-rose-editorial-2.webp",
+              "/looks/anarkali-rose-editorial-3.webp",
+              "/looks/anarkali-rose-detail.webp",
+            ],
+          },
         },
       },
     ],
@@ -63,22 +76,27 @@ export const looks: Look[] = [
         colors: ["Sand", "Cocoa", "Dusty Mauve", "Olive Moss"], sizes: apparel, pin: { x: 52, y: 44 },
         variants: {
           Sand: {
-            dressImage: "/looks/kurti-sand.webp",
+            dressImage: "/looks/kurti-sand-flatlay.webp",
             modelImage: "/looks/kurti-sand-runway.webp",
-            detailImages: ["/looks/kurti-sand-flatlay.webp", "/looks/kurti-sand-closeup-1.webp", "/looks/kurti-sand-closeup-2.webp"],
+            detailImages: ["/looks/kurti-sand-flatlay.webp"],
           },
           Cocoa: {
-            dressImage: "/looks/kurti-cocoa.webp",
+            dressImage: "/looks/kurti-cocoa-flatlay.webp",
             modelImage: "/looks/kurti-cocoa-runway.webp",
-            detailImages: ["/looks/kurti-cocoa-flatlay.webp"],
+            detailImages: [
+              "/looks/kurti-cocoa-editorial-1.webp",
+              "/looks/kurti-cocoa-editorial-2.webp",
+              "/looks/kurti-cocoa-editorial-3.webp",
+              "/looks/kurti-cocoa-flatlay.webp",
+            ],
           },
           "Dusty Mauve": {
-            dressImage: "/looks/kurti-mauve.webp",
+            dressImage: "/looks/kurti-mauve-flatlay.webp",
             modelImage: "/looks/kurti-mauve-runway.webp",
             detailImages: ["/looks/kurti-mauve-flatlay.webp"],
           },
           "Olive Moss": {
-            dressImage: "/looks/kurti-olive.webp",
+            dressImage: "/looks/kurti-olive-flatlay.webp",
             modelImage: "/looks/kurti-olive-runway.webp",
             detailImages: ["/looks/kurti-olive-flatlay.webp"],
           },
@@ -108,7 +126,7 @@ export const looks: Look[] = [
         colors: ["Navy", "Burgundy", "Blue"], sizes: apparel, pin: { x: 50, y: 42 },
         variants: {
           Navy: {
-            dressImage: "/looks/navy-pinstripe-dress-model.webp",
+            dressImage: "/looks/navy-pinstripe-detail-1.webp",
             modelImage: "/looks/navy-pinstripe-dress-model.webp",
             detailImages: [
               "/looks/navy-pinstripe-detail-1.webp",
@@ -116,44 +134,29 @@ export const looks: Look[] = [
               "/looks/navy-pinstripe-detail-3.webp",
             ],
           },
-          Burgundy: { dressImage: "/looks/burgundy-pinstripe.webp", modelImage: "/looks/burgundy-pinstripe-model.webp", comingSoon: true },
-          Blue: { dressImage: "/looks/blue-pinstripe.webp", modelImage: "/looks/blue-pinstripe-model.webp", comingSoon: true },
+          Burgundy: { dressImage: "/looks/burgundy-pinstripe-model.webp", modelImage: "/looks/burgundy-pinstripe-model.webp", comingSoon: true },
+          Blue: { dressImage: "/looks/blue-pinstripe-model.webp", modelImage: "/looks/blue-pinstripe-model.webp", comingSoon: true },
         },
       },
     ],
   },
   {
-    name: "Polka Dot", model: "/looks/dot-yellow-model.webp",
+    name: "Polka Dot", model: "/looks/dot-coral-model.webp",
     pieces: [{
       id: "polka-dot-maxi", name: "Polka Dot Lace-Back Maxi", category: "Polka Dot Dresses",
-      price: 145, sizes: apparel, colors: ["Yellow", "Lilac", "Coral"], pin: { x: 50, y: 38 },
+      price: 145, sizes: apparel, colors: ["Coral", "Lilac", "Yellow"], pin: { x: 50, y: 38 },
       variants: {
-        Yellow: { dressImage: "/looks/dot-yellow.webp", modelImage: "/looks/dot-yellow-model.webp", comingSoon: true },
+        Yellow: { dressImage: "/looks/dot-yellow-model.webp", modelImage: "/looks/dot-yellow-model.webp", comingSoon: true },
         Lilac: {
-          dressImage: "/looks/dot-lilac.webp",
+          dressImage: "/looks/dot-lilac-detail-1.webp",
           modelImage: "/looks/dot-lilac-model.webp",
           detailImages: ["/looks/dot-lilac-detail-1.webp"],
         },
         Coral: {
-          dressImage: "/looks/dot-coral.webp",
+          dressImage: "/looks/dot-coral-detail-1.webp",
           modelImage: "/looks/dot-coral-model.webp",
           detailImages: ["/looks/dot-coral-detail-1.webp", "/looks/dot-coral-detail-2.webp"],
         },
-      },
-    }],
-  },
-  {
-    name: "Golden Bloom", model: "/looks/party-powder-model.webp",
-    pieces: [{
-      id: "golden-bloom-gown", name: "Gold Embroidered Gown", category: "Partywear",
-      price: 145, sizes: apparel, colors: ["Powder Blue", "Emerald", "Wine", "Lavender", "Blush"],
-      comingSoon: true, pin: { x: 46, y: 37 },
-      variants: {
-        "Powder Blue": { dressImage: "/looks/party-powder.webp", modelImage: "/looks/party-powder-model.webp" },
-        Emerald: { dressImage: "/looks/party-emerald.webp", modelImage: "/looks/party-emerald-model.webp" },
-        Wine: { dressImage: "/looks/party-wine.webp", modelImage: "/looks/party-wine-model.webp" },
-        Lavender: { dressImage: "/looks/party-lavender.webp", modelImage: "/looks/party-lavender-model.webp" },
-        Blush: { dressImage: "/looks/party-blush.webp", modelImage: "/looks/party-blush-model.webp" },
       },
     }],
   },
