@@ -343,6 +343,11 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
                 Available for pre-order. Choose your color and size, then message us on WhatsApp to pre-order or ask for more details.
               </p>
             )}
+            <div className="flex flex-wrap gap-2 items-center">
+              <span className="mr-2">Color · {variant.color}</span>
+              {p.colors.map(c => <button className="swatch" title={c} aria-label={c} aria-pressed={variant.color === c}
+                key={c} onClick={() => shop.choose(p, { color: c })}><span style={{ background: swatches[c] }} /></button>)}
+            </div>
             {p.description && <p className="piece-desc">{p.description}</p>}
             {p.highlights?.length ? (
               <ul className="piece-points">
@@ -350,11 +355,6 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
               </ul>
             ) : null}
             {p.note && <p className="piece-note">{p.note}</p>}
-            <div className="flex flex-wrap gap-2 items-center">
-              <span className="mr-2">Color · {variant.color}</span>
-              {p.colors.map(c => <button className="swatch" title={c} aria-label={c} aria-pressed={variant.color === c}
-                key={c} onClick={() => shop.choose(p, { color: c })}><span style={{ background: swatches[c] }} /></button>)}
-            </div>
             {availSizes.length === 1 && <p className="mt-3 text-xs muted">Size · {availSizes[0]}</p>}
             {availSizes.length > 1 && <fieldset className="mt-3">
               <legend className="float-left leading-8">Size</legend>

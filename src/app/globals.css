@@ -382,7 +382,7 @@ dialog::backdrop { background: transparent; }
 .price-pair { display: inline-flex; align-items: baseline; gap: 7px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price-offer { font-weight: 600; color: var(--ink); }
 .price-mrp { font-size: 0.88em; color: var(--light-ink); opacity: 0.72; text-decoration: line-through; }
-.piece-desc { margin: 0 0 10px; font-size: 13px; line-height: 1.55; color: var(--ink); font-weight: 500; white-space: pre-line; }
+.piece-desc { margin: 14px 0 10px; font-size: 13px; line-height: 1.55; color: var(--ink); font-weight: 500; white-space: pre-line; }
 .piece-points { margin: 0 0 14px; padding-left: 16px; list-style: disc; font-size: 12.5px; line-height: 1.6; color: var(--light-ink); }
 .piece-points li + li { margin-top: 3px; }
 .piece-note { margin: -6px 0 14px; font-size: 11.5px; line-height: 1.5; color: var(--light-ink); opacity: 0.82; font-style: italic; }
