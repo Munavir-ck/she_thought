@@ -238,7 +238,6 @@ export const looks: Look[] = [
         Yellow: {
           dressImage: "/looks/dot-yellow-editorial.webp",
           detailImages: ["/looks/dot-yellow-editorial.webp"],
-          comingSoon: true,
         },
         Lilac: {
           dressImage: "/looks/dot-lilac-detail-1.webp",
@@ -263,8 +262,8 @@ export const looks: Look[] = [
   {
     name: "Blossom Pinstripe", model: "/looks/pink-pinstripe-editorial.webp", runway: false,
     pieces: [{
-      id: "pink-pinstripe-dress", name: "Pink Pinstripe Keyhole Dress", category: "Shirt Dresses",
-      sizes: apparel, colors: ["Blossom Pink"], pin: { x: 50, y: 42 },
+      id: "pink-pinstripe-dress", name: "Pink Pinstripe Keyhole Dress", category: "Shirt Dresses", price: 799, mrp: 999,
+      sizes: ["Free Size"], colors: ["Blossom Pink"], pin: { x: 50, y: 42 },
       variants: {
         "Blossom Pink": {
           dressImage: "/looks/pink-pinstripe-editorial.webp",
