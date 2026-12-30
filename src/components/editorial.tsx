@@ -1,12 +1,12 @@
 import Image from "next/image";
 import { ArrowRight, ArrowUp, Heart, Plus } from "lucide-react";
 import { useState } from "react";
-import { looks, money, dressImage, modelImage, isComingSoon, isSoldOut, swatches, type Category } from "@/data/looks";
+import { looks, dressImage, hasCutout, modelImage, money, isComingSoon, isSoldOut, swatches, type Category } from "@/data/looks";
 import type { Shop } from "./use-shop";
 import type { Panel } from "./panels";
 
 type Filter = "All" | Category;
-const categories: Category[] = ["Irani", "Kurti Sets", "Anarkali Sets", "Shirt Dresses", "Polka Dot Dresses"];
+const categories: Category[] = ["Irani Kaftan", "Kurti Sets", "Anarkali Sets", "Shirt Dresses", "Polka Dot Dresses"];
 const filters: Filter[] = ["All", ...categories];
 const arrivals = looks.flatMap((lookData, i) =>
   lookData.pieces.map((product, piece) => ({ product, piece, look: i, lookData })));
@@ -79,7 +79,7 @@ export function Editorial({change, shop}: {
           const worn = modelImage(p, color);
           const soldOut = isSoldOut(p, color);
           const comingSoon = isComingSoon(p, color);
-          const fullPhotoHover = lookData.runway === false;
+          const fullPhotoHover = !hasCutout(p, color);
           return <article className="arrival relative" key={p.id}>
             <button className="arrival-card text-left w-full" onClick={() => change({kind:"look",look,piece})}>
               <span className="product-stage" data-soldout={soldOut ? "true" : undefined}>
@@ -103,7 +103,13 @@ export function Editorial({change, shop}: {
               </div>
             </div>
             <button className="product-caption w-full text-left" onClick={() => change({kind:"look",look,piece})}>
-              <span>{p.name}</span><span>{money(p.price)}</span>
+              <span>{p.name}</span>
+              {p.price != null && (
+                <span className="price-pair">
+                  <strong className="price-offer">{money(p.price)}</strong>
+                  {p.mrp && p.mrp > p.price && <s className="price-mrp">{money(p.mrp)}</s>}
+                </span>
+              )}
             </button>
             <button className="arrival-wish" aria-pressed={saved}
               aria-label={saved ? "Unsave " + p.name : "Wishlist " + p.name} onClick={() => shop.save(p.id)}>

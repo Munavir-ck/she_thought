@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isComingSoon, isSoldOut, productById, type Piece } from "@/data/looks";
+import { isComingSoon, isSoldOut, productById, sizesFor, type Piece } from "@/data/looks";
 
 export type Variant = { id: string; color: string; size: string };
 export type Line = Variant & { quantity: number };
@@ -14,7 +14,7 @@ function read(): Store {
     return {
       bag: data.bag.filter((line: Line) => {
         const p = productById[line.id];
-        return p?.sizes?.includes(line.size) && p.colors.includes(line.color)
+        return p && sizesFor(p, line.color).includes(line.size) && p.colors.includes(line.color)
           && !isSoldOut(p, line.color)
           && !isComingSoon(p, line.color)
           && Number.isSafeInteger(line.quantity) && line.quantity > 0;
@@ -45,10 +45,18 @@ export function useShop() {
   }, [store]);
 
   function selection(p: Piece): Variant {
-    return choices[p.id] ?? { id: p.id, color: p.colors[0], size: p.sizes.length === 1 ? p.sizes[0] : "" };
+    const base = choices[p.id] ?? { id: p.id, color: p.colors[0], size: "" };
+    const avail = sizesFor(p, base.color);
+    const size = avail.length === 1 ? avail[0] : (avail.includes(base.size) ? base.size : "");
+    return { ...base, size };
   }
   function choose(p: Piece, change: Partial<Pick<Variant, "color" | "size">>) {
-    setChoices({ ...choices, [p.id]: { ...selection(p), ...change } });
+    const prev = selection(p);
+    const nextColor = change.color ?? prev.color;
+    const avail = sizesFor(p, nextColor);
+    const rawSize = change.size !== undefined ? change.size : prev.size;
+    const nextSize = avail.length === 1 ? avail[0] : (avail.includes(rawSize) ? rawSize : "");
+    setChoices({ ...choices, [p.id]: { ...prev, ...change, color: nextColor, size: nextSize } });
   }
   function save(id: string) {
     setStore({ bag, wishlist: wishlist.includes(id) ? wishlist.filter(x => x !== id) : [...wishlist, id] });
@@ -57,7 +65,7 @@ export function useShop() {
     const next = [...bag];
     for (const piece of items) {
       const v = selection(piece);
-      if (!v.size || isSoldOut(piece, v.color) || isComingSoon(piece, v.color)) return;
+      if (!v.size || !sizesFor(piece, v.color).includes(v.size) || isSoldOut(piece, v.color) || isComingSoon(piece, v.color)) return;
       const i = next.findIndex(line => variantKey(line) === variantKey(v));
       if (i < 0) next.push({ ...v, quantity: 1 });
       else next[i] = { ...next[i], quantity: next[i].quantity + 1 };

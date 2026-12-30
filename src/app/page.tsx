@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight, Heart, LayoutGrid, Menu, Pause, Play, Plus, ShoppingBag } from "lucide-react";
 import { MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
-import { isComingSoon, isSoldOut, looks, modelImage, money, number, runwayLooks } from "@/data/looks";
+import { isComingSoon, isSoldOut, looks, money, number, runwayImage, runwayLooks } from "@/data/looks";
 import { useRunway } from "@/components/use-runway";
 import { useShop } from "@/components/use-shop";
 import { Panels, type Panel } from "@/components/panels";
@@ -94,7 +94,7 @@ export default function Home() {
                     <div className="contact" />
                     <button className="model-button" tabIndex={i === index ? 0 : -1}
                       aria-label={`View ${look.name}`} onClick={() => i === index ? openLook() : go(i)}>
-                      <Image src={modelImage(look.pieces[0], shop.selection(look.pieces[0]).color)} alt="" width={600} height={1200} unoptimized draggable={false}
+                      <Image src={runwayImage(look, shop.selection(look.pieces[0]).color)} alt="" width={600} height={1200} unoptimized draggable={false}
                         loading="eager" fetchPriority={i === 0 ? "high" : "auto"} />
                     </button>
                     {i === index && look.pieces.map((p, n) => (
@@ -102,7 +102,7 @@ export default function Home() {
                         style={{ left: p.pin.x + "%", top: p.pin.y + "%" }}
                         onClick={() => openLook(n)}>
                         <span><Plus size={14} /></span>
-                        <em>{p.name} <strong>{money(p.price)}</strong></em>
+                        <em>{p.name}{p.price != null && <> <strong>{money(p.price)}</strong></>}</em>
                       </button>
                     ))}
                   </div>
@@ -133,13 +133,13 @@ export default function Home() {
                 <h2 aria-live="polite" aria-atomic="true"><span key={active.name}>{active.name}</span></h2>
                 <button className="primary" onClick={() => openLook()}>Shop the dress <ArrowRight size={18} /></button>
                 <button className="complete" aria-label={
-                  dressComingSoon ? `Pre-book ${dress.name} · ${money(dress.price)}`
+                  dressComingSoon ? `Pre-book ${dress.name}${dress.price != null ? ` · ${money(dress.price)}` : ""}`
                     : dressSoldOut ? `${dress.name} is sold out`
-                      : `Add ${dress.name} · ${money(dress.price)} to bag`
+                      : `Add ${dress.name}${dress.price != null ? ` · ${money(dress.price)}` : ""} to bag`
                 } onClick={addDress}>
-                  {dressComingSoon ? `Pre-book · ${dress.name} · ${money(dress.price)}`
+                  {dressComingSoon ? `Pre-book · ${dress.name}${dress.price != null ? ` · ${money(dress.price)}` : ""}`
                     : dressSoldOut ? `Sold out · ${dress.name}`
-                      : <>{dress.name} · {money(dress.price)} <Plus size={14} /></>}
+                      : <>{dress.name}{dress.price != null ? ` · ${money(dress.price)}` : ""} <Plus size={14} /></>}
                 </button>
               </div>
               <button className="all-looks flex items-center justify-self-end" onClick={() => setPanel({ kind: "All dresses" })}>

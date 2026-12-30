@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ChevronDown, Heart, MessageCircle, Minus, Plus, ShoppingBag, X } from "lucide-react";
-import { dressImage, galleryImages, isComingSoon, isSoldOut, looks, modelImage, money, number, productById, productImage, products, runwayLooks, swatches, sizing, whatsappNumber, type Piece } from "@/data/looks";
+import { dressImage, galleryImages, hasCutout as pieceHasCutout, isComingSoon, isSoldOut, looks, modelImage, money, number, productById, productImage, products, runwayLooks, sizesFor, swatches, sizing, whatsappNumber, type Piece } from "@/data/looks";
 import { variantKey, type Shop } from "./use-shop";
 
 type Listing = "Dresses" | "Wishlist";
@@ -58,7 +58,7 @@ function Drawer({ panel, change, shop, navigate }: OpenProps) {
               const status = isSoldOut(p, c) ? " · Sold out" : isComingSoon(p, c) ? " · Coming soon" : "";
               return looks[panel.look].runway === false
                 ? `${p.category}${status}`
-                : `Look ${number(panel.look + 1)} / ${number(runwayLooks.length)}${status}`;
+                : `Look ${number(runwayLooks.indexOf(looks[panel.look]) + 1)} / ${number(runwayLooks.length)}${status}`;
             })()
             : "SHe THOUGHT"}</p>
           <h2 id="panel-title">{title}{kind === "Bag" && <small> ({shop.count})</small>}</h2>
@@ -79,9 +79,10 @@ function Drawer({ panel, change, shop, navigate }: OpenProps) {
             const color = shop.selection(p).color;
             const soldOut = isSoldOut(p, color);
             const comingSoon = isComingSoon(p, color);
-            const fullPhoto = l.runway === false;
+            const fullPhoto = !pieceHasCutout(p, color);
+            const runwayIdx = runwayLooks.indexOf(l);
             return <button className="look-tile relative" key={l.name}
-              onClick={() => fullPhoto ? change({ kind: "look", look: i, piece: 0 }) : navigate(runwayLooks.indexOf(l))}>
+              onClick={() => runwayIdx < 0 || fullPhoto ? change({ kind: "look", look: i, piece: 0 }) : navigate(runwayIdx)}>
               <div className="relative">
                 <Image src={fullPhoto ? dressImage(p, color) : modelImage(p, color)} alt=""
                   width={fullPhoto ? 880 : 600} height={fullPhoto ? 1100 : 1200} unoptimized
@@ -110,10 +111,18 @@ function Favorite({ p, shop }: { p: Piece; shop: Shop }) {
   </button>;
 }
 
+function Price({ price, mrp }: { price?: number; mrp?: number }) {
+  if (price == null) return null;
+  return <span className="price-pair">
+    <strong className="price-offer">{money(price)}</strong>
+    {mrp != null && mrp > price && <s className="price-mrp">{money(mrp)}</s>}
+  </span>;
+}
+
 function Thumbnail({ p, color }: { p: Piece; color?: string }) {
   const src = productImage(p, color);
   return <Image className="thumb" src={src} alt="" width={800} height={1200} unoptimized
-    data-cutout={src === modelImage(p, color) ? "true" : undefined} />;
+    data-cutout={pieceHasCutout(p, color) && src === modelImage(p, color) ? "true" : undefined} />;
 }
 
 function ListingPanel({ kind, shop, change }: Pick<Props, "shop" | "change"> & { kind: Listing }) {
@@ -127,7 +136,12 @@ function ListingPanel({ kind, shop, change }: Pick<Props, "shop" | "change"> & {
           change({ kind: "look", look, piece: looks[look].pieces.indexOf(p), from: kind })}>
           <Thumbnail p={p} />
           <span><span className="label block mb-2">{looks[look].name}</span>{p.name}
-            <span className="block mt-1">{money(p.price)}{isSoldOut(p) ? <span className="muted ml-2 text-xs">· Sold out</span> : isComingSoon(p) ? <span className="muted ml-2 text-xs">· Coming soon</span> : null}</span>
+            {(p.price != null || isSoldOut(p) || isComingSoon(p)) && (
+              <span className="flex items-center gap-2 mt-1">
+                <Price price={p.price} mrp={p.mrp} />
+                {isSoldOut(p) ? <span className="muted text-xs">{p.price != null ? "· " : ""}Sold out</span> : isComingSoon(p) ? <span className="muted text-xs">{p.price != null ? "· " : ""}Coming soon</span> : null}
+              </span>
+            )}
           </span>
         </button>
         <Favorite p={p} shop={shop} />
@@ -142,10 +156,10 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
   const container = useRef<HTMLDivElement>(null);
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const { pieces } = looks[panel.look];
-  const hasCutout = looks[panel.look].runway !== false;
   const less = useReducedMotion();
   const activePiece = pieces[expanded >= 0 ? expanded : 0];
   const activeColor = shop.selection(activePiece).color;
+  const hasCutout = pieceHasCutout(activePiece, activeColor);
   const activeSoldOut = isSoldOut(activePiece, activeColor);
   const activeComingSoon = isComingSoon(activePiece, activeColor);
   const allSoldOut = pieces.every(p => isSoldOut(p, shop.selection(p).color));
@@ -155,7 +169,7 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
     "",
     ...pieces.map(p => {
       const v = shop.selection(p);
-      return `• ${p.name}\n  Color: ${v.color} | Size: ${v.size || "To be confirmed"} — ${money(p.price)}`;
+      return `• ${p.name}\n  Color: ${v.color} | Size: ${v.size || "To be confirmed"}${p.price != null ? ` — ${money(p.price)}` : ""}`;
     }),
     "",
     "Please share availability and more details.",
@@ -167,6 +181,27 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
   const touchStartX = useRef<number | null>(null);
   const stepPhoto = (delta: number) =>
     setPhotoIndex((safePhoto + delta + gallery.length) % gallery.length);
+
+  const related = looks
+    .map((look, index) => ({ look, index, piece: look.pieces[0] }))
+    .filter(item => item.index !== panel.look)
+    .sort((a, b) => {
+      const sameA = a.piece.category === activePiece.category ? 0 : 1;
+      const sameB = b.piece.category === activePiece.category ? 0 : 1;
+      if (sameA !== sameB) return sameA - sameB;
+      const soldA = isSoldOut(a.piece) ? 1 : 0;
+      const soldB = isSoldOut(b.piece) ? 1 : 0;
+      return soldA - soldB;
+    })
+    .slice(0, 4);
+
+  function openRelated(lookIndex: number) {
+    setPhotoIndex(0);
+    expand(0);
+    setError("");
+    container.current?.scrollTo({ top: 0, behavior: less ? "instant" : "smooth" });
+    change({ kind: "look", look: lookIndex, piece: 0, from: panel.from });
+  }
 
   function add(items: Piece[]) {
     if (items.some(p => isSoldOut(p, shop.selection(p).color) || isComingSoon(p, shop.selection(p).color))) return;
@@ -287,6 +322,7 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
         const variant = shop.selection(p);
         const pieceSoldOut = isSoldOut(p, variant.color);
         const pieceComingSoon = isComingSoon(p, variant.color);
+        const availSizes = sizesFor(p, variant.color);
         return <div className="piece-row" key={p.id}>
           <div className="flex items-center">
             <button className="flex flex-1 gap-4 items-center text-left" aria-expanded={open}
@@ -294,7 +330,7 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
               <Thumbnail p={p} color={variant.color} />
               <span className="flex-1">{p.name}
                 <span className="block my-1 text-xs muted">{variant.color} · {pieceSoldOut ? "Sold out" : pieceComingSoon ? (variant.size ? `${variant.size} · Coming soon` : "Coming soon · Pre-book") : (variant.size || "Choose size")}</span>
-                <span>{money(p.price)}</span>
+                <Price price={p.price} mrp={p.mrp} />
               </span>
               <ChevronDown size={16} className={open ? "rotate-180" : ""} />
             </button>
@@ -307,16 +343,24 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
                 Available for pre-order. Choose your color and size, then message us on WhatsApp to pre-order or ask for more details.
               </p>
             )}
+            {p.description && <p className="piece-desc">{p.description}</p>}
+            {p.highlights?.length ? (
+              <ul className="piece-points">
+                {p.highlights.map(point => <li key={point}>{point}</li>)}
+              </ul>
+            ) : null}
+            {p.note && <p className="piece-note">{p.note}</p>}
             <div className="flex flex-wrap gap-2 items-center">
               <span className="mr-2">Color · {variant.color}</span>
               {p.colors.map(c => <button className="swatch" title={c} aria-label={c} aria-pressed={variant.color === c}
                 key={c} onClick={() => shop.choose(p, { color: c })}><span style={{ background: swatches[c] }} /></button>)}
             </div>
-            {p.sizes.length > 1 && <fieldset className="mt-3">
+            {availSizes.length === 1 && <p className="mt-3 text-xs muted">Size · {availSizes[0]}</p>}
+            {availSizes.length > 1 && <fieldset className="mt-3">
               <legend className="float-left leading-8">Size</legend>
               <SizeGuide />
               <div className="flex flex-wrap gap-1.5">
-                {p.sizes.map(s => <button className="size" disabled={pieceSoldOut} aria-pressed={!pieceSoldOut && variant.size === s} key={s}
+                {availSizes.map(s => <button className="size" disabled={pieceSoldOut} aria-pressed={!pieceSoldOut && variant.size === s} key={s}
                   onClick={() => { shop.choose(p, { size: s }); setError(""); }}>{s}</button>)}
               </div>
             </fieldset>}
@@ -326,10 +370,44 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
           </motion.div>}
         </div>;
       })}
+      {related.length > 0 && (
+        <section className="related" aria-labelledby="related-title">
+          <p id="related-title" className="related-title">Related products</p>
+          <div className="related-grid">
+            {related.map(({ look, index, piece }) => {
+              const relColor = shop.selection(piece).color;
+              const relSrc = dressImage(piece, relColor);
+              const relSoldOut = isSoldOut(piece, relColor);
+              const relComingSoon = isComingSoon(piece, relColor);
+              return (
+                <button key={piece.id} type="button" className="related-card" onClick={() => openRelated(index)}>
+                  <span className="related-media">
+                    <Image src={relSrc} alt="" width={800} height={1000} unoptimized
+                      data-cutout={pieceHasCutout(piece, relColor) && relSrc === modelImage(piece, relColor) ? "true" : undefined} />
+                    {relSoldOut && <span className="soldout-badge">Sold out</span>}
+                    {relComingSoon && <span className="comingsoon-badge">Coming soon</span>}
+                  </span>
+                  <span className="related-name">{look.name}</span>
+                  <span className="related-cat">{piece.category}</span>
+                  <span className="related-price"><Price price={piece.price} mrp={piece.mrp} /></span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
     <div className="drawer-foot">
       {error && <p className="mb-3 text-sm text-red-900" role="alert">{error}</p>}
-      <div className="summary"><span>{pieces.length === 1 ? pieces[0].name : `Complete the look · ${pieces.length} pieces`}</span><span>{money(pieces.reduce((sum, p) => sum + p.price, 0))}</span></div>
+      <div className="summary">
+        <span>{pieces.length === 1 ? pieces[0].name : `Complete the look · ${pieces.length} pieces`}</span>
+        {pieces.every(p => p.price != null) && (
+          <Price
+            price={pieces.reduce((sum, p) => sum + (p.price ?? 0), 0)}
+            mrp={pieces.some(p => p.mrp) ? pieces.reduce((sum, p) => sum + (p.mrp ?? p.price ?? 0), 0) : undefined}
+          />
+        )}
+      </div>
       {allSoldOut ? (
         <button className="primary soldout-btn w-full" disabled>Sold out</button>
       ) : allComingSoon ? (
@@ -383,18 +461,19 @@ function Empty({ close, wishlist = false }: { close: () => void; wishlist?: bool
 
 function Bag({ shop, close }: { shop: Shop; close: () => void }) {
   if (!shop.bag.length) return <Empty close={close} />;
-  const subtotal = shop.bag.reduce((sum, line) => sum + line.quantity * productById[line.id].price, 0);
+  const allPriced = shop.bag.every(line => productById[line.id].price != null);
+  const total = allPriced ? shop.bag.reduce((sum, line) => sum + line.quantity * (productById[line.id].price ?? 0), 0) : 0;
   const message = [
     "Hello SHe THOUGHT, I would like to order:",
     "",
     ...shop.bag.map((line, idx) => {
       const p = productById[line.id];
-      return `${idx + 1}. ${p.name}\n   Color: ${line.color} | Size: ${line.size} | Qty: ${line.quantity} — ${money(p.price * line.quantity)}`;
+      const linePrice = p.price != null ? ` — ${money(p.price * line.quantity)}` : "";
+      return `${idx + 1}. ${p.name}\n   Color: ${line.color} | Size: ${line.size} | Qty: ${line.quantity}${linePrice}`;
     }),
     "",
-    `Subtotal: ${money(subtotal)}`,
-    "",
-    "Please confirm availability and delivery details.",
+    ...(allPriced ? [`Total: ${money(total)}`, ""] : []),
+    allPriced ? "Please confirm availability and delivery details." : "Please confirm price, availability, and delivery details.",
   ].join("\n");
   const cleanNumber = whatsappNumber.replace(/\D/g, "");
   const whatsappUrl = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`;
@@ -405,7 +484,10 @@ function Bag({ shop, close }: { shop: Shop; close: () => void }) {
         return <div className="piece-row flex items-center gap-4" key={variantKey(line)}>
           <Thumbnail p={p} color={line.color} />
           <div className="flex-1">
-            <div className="flex justify-between gap-2"><span>{p.name}</span>{money(p.price * line.quantity)}</div>
+            <div className="flex justify-between gap-2">
+              <span>{p.name}</span>
+              {p.price != null && <Price price={p.price * line.quantity} mrp={p.mrp ? p.mrp * line.quantity : undefined} />}
+            </div>
             <p className="muted text-xs my-2">{line.color} · {line.size}</p>
             <div className="flex items-center justify-between">
               <div className="quantity flex items-center">
@@ -420,7 +502,7 @@ function Bag({ shop, close }: { shop: Shop; close: () => void }) {
       })}
     </div>
     <div className="drawer-foot">
-      <div className="summary"><span>Subtotal</span><span>{money(subtotal)}</span></div>
+      <div className="summary">{allPriced ? <><span>Total</span><span>{money(total)}</span></> : <><span>Items</span><span>{shop.count}</span></>}</div>
       <a className="primary w-full" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
         <MessageCircle size={17} /> Order on WhatsApp
       </a>
