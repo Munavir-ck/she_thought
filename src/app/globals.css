@@ -338,8 +338,27 @@ dialog::backdrop { background: transparent; }
 .swatch { width: 31px; height: 31px; padding: 3px; border: 1px solid transparent; border-radius: 50%; }
 .swatch[aria-pressed=true] { border-color: var(--ink); }
 .swatch span { display: block; border: 1px solid #241c1114; border-radius: 50%; width: 100%; height: 100%; }
-.drawer-foot { padding: 21px var(--inset) calc(26px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
-.summary { display: flex; justify-content: space-between; margin-bottom: 18px; font-size: 15px; font-weight: 550; }
+.drawer-foot { padding: 18px var(--inset) calc(20px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
+.summary { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: 15px; font-weight: 550; }
+.foot-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.foot-actions .primary, .foot-actions .secondary { height: 48px; padding: 0 14px; gap: 8px; width: 100%; letter-spacing: .12em; }
+.wa-reach {
+  margin-top: 10px;
+  width: 100%;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--rule);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: .04em;
+  color: var(--ink);
+  background: transparent;
+  transition: border-color .2s, background-color .2s;
+}
+.wa-reach:hover { border-color: var(--ink); background: #f2eee6; }
 .quantity { border: 1px solid var(--rule); gap: 5px; font-size: 12px; }
 .quantity button { width: 30px; height: 30px; display: grid; place-items: center; }
 .look-tile { text-align: left; font: 550 20px/1.2 var(--serif); }

@@ -150,6 +150,36 @@ function ListingPanel({ kind, shop, change }: Pick<Props, "shop" | "change"> & {
   </div>;
 }
 
+type OrderLine = { name: string; color: string; size: string; quantity: number; price?: number };
+
+function formatOrderMessage(lines: OrderLine[]) {
+  const allPriced = lines.every(l => l.price != null);
+  const total = allPriced ? lines.reduce((sum, l) => sum + (l.price ?? 0) * l.quantity, 0) : 0;
+  const itemBlocks = lines.map(l => [
+    `• Product: ${l.name}`,
+    `• Colour: ${l.color}`,
+    `• Size: ${l.size}`,
+    `• Quantity: ${l.quantity}`,
+    ...(l.price != null ? [`• Price: ${money(l.price * l.quantity)}`] : []),
+  ].join("\n"));
+  return [
+    "Hello SHETHOUGHT! 🌸",
+    "",
+    `I'd like to place an order for the following ${lines.length === 1 ? "item" : "items"}:-`,
+    "",
+    "Order Details:-",
+    "",
+    itemBlocks.join("\n\n"),
+    "",
+    ...(allPriced ? [`Total Amount: ${money(total)}`, ""] : []),
+    allPriced
+      ? "Kindly confirm my order and share the delivery details."
+      : "Kindly confirm my order, price, and share the delivery details.",
+    "",
+    "Thank you! ❤️",
+  ].join("\n");
+}
+
 function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { panel: Extract<Panel, { kind: "look" }> }) {
   const [expanded, expand] = useState(panel.piece);
   const [error, setError] = useState("");
@@ -165,16 +195,45 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
   const allSoldOut = pieces.every(p => isSoldOut(p, shop.selection(p).color));
   const allComingSoon = !allSoldOut && pieces.every(p => isComingSoon(p, shop.selection(p).color));
   const prebookMsg = [
-    "Hello SHe THOUGHT, I would like to pre-order / get more details about:",
+    "Hello SHETHOUGHT! 🌸",
     "",
-    ...pieces.map(p => {
+    `I'd like to pre-order / get more details about the following ${pieces.length === 1 ? "item" : "items"}:-`,
+    "",
+    pieces.map(p => {
       const v = shop.selection(p);
-      return `• ${p.name}\n  Color: ${v.color} | Size: ${v.size || "To be confirmed"}${p.price != null ? ` — ${money(p.price)}` : ""}`;
-    }),
+      return [
+        `• Product: ${p.name}`,
+        `• Colour: ${v.color}`,
+        `• Size: ${v.size || "To be confirmed"}`,
+        ...(p.price != null ? [`• Price: ${money(p.price)}`] : []),
+      ].join("\n");
+    }).join("\n\n"),
     "",
-    "Please share availability and more details.",
+    "Kindly share availability and delivery details.",
+    "",
+    "Thank you! ❤️",
   ].join("\n");
-  const prebookUrl = `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(prebookMsg)}`;
+  const cleanNumber = whatsappNumber.replace(/\D/g, "");
+  const prebookUrl = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(prebookMsg)}`;
+  const inquiryMsg = [
+    "Hello SHETHOUGHT! 🌸",
+    "",
+    `I have a question about the following ${pieces.length === 1 ? "item" : "items"}:-`,
+    "",
+    pieces.map(p => {
+      const v = shop.selection(p);
+      return [
+        `• Product: ${p.name}`,
+        `• Colour: ${v.color}`,
+        ...(v.size ? [`• Size: ${v.size}`] : []),
+      ].join("\n");
+    }).join("\n\n"),
+    "",
+    "Could you please share more details?",
+    "",
+    "Thank you! ❤️",
+  ].join("\n");
+  const inquiryUrl = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(inquiryMsg)}`;
   const gallery = galleryImages(activePiece, activeColor);
   const [photoIndex, setPhotoIndex] = useState(0);
   const safePhoto = Math.min(photoIndex, gallery.length - 1);
@@ -213,6 +272,21 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
     }
     shop.add(items);
     change({ kind: "Bag" });
+  }
+
+  function buyNow(items: Piece[]) {
+    if (items.some(p => isSoldOut(p, shop.selection(p).color) || isComingSoon(p, shop.selection(p).color))) return;
+    const missing = items.find(p => !shop.selection(p).size);
+    if (missing) {
+      expand(pieces.indexOf(missing));
+      setError("Select a size for " + missing.name + ".");
+      return;
+    }
+    const orderMsg = formatOrderMessage(items.map(p => {
+      const v = shop.selection(p);
+      return { name: p.name, color: v.color, size: v.size, quantity: 1, price: p.price };
+    }));
+    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(orderMsg)}`, "_blank", "noopener,noreferrer");
   }
 
   useEffect(() => {
@@ -409,13 +483,30 @@ function LookPanel({ panel, shop, change }: Pick<Props, "shop" | "change"> & { p
         )}
       </div>
       {allSoldOut ? (
-        <button className="primary soldout-btn w-full" disabled>Sold out</button>
+        <>
+          <button className="primary soldout-btn w-full" disabled>Sold out</button>
+          <a className="wa-reach" href={inquiryUrl} target="_blank" rel="noopener noreferrer">
+            <MessageCircle size={15} /> Ask on WhatsApp
+          </a>
+        </>
       ) : allComingSoon ? (
         <a className="primary w-full" href={prebookUrl} target="_blank" rel="noopener noreferrer">
           <MessageCircle size={17} /> Pre-order &amp; details on WhatsApp
         </a>
       ) : (
-        <button className="primary w-full" onClick={() => add(pieces)}>{pieces.length === 1 ? "Add to bag" : "Add full look to bag"} <ShoppingBag size={17} /></button>
+        <>
+          <div className="foot-actions">
+            <button type="button" className="secondary" onClick={() => add(pieces)}>
+              <ShoppingBag size={15} /> Add to bag
+            </button>
+            <button type="button" className="primary" onClick={() => buyNow(pieces)}>
+              Buy now <ArrowRight size={15} />
+            </button>
+          </div>
+          <a className="wa-reach" href={inquiryUrl} target="_blank" rel="noopener noreferrer">
+            <MessageCircle size={15} /> Chat on WhatsApp
+          </a>
+        </>
       )}
     </div>
   </>;
@@ -463,18 +554,10 @@ function Bag({ shop, close }: { shop: Shop; close: () => void }) {
   if (!shop.bag.length) return <Empty close={close} />;
   const allPriced = shop.bag.every(line => productById[line.id].price != null);
   const total = allPriced ? shop.bag.reduce((sum, line) => sum + line.quantity * (productById[line.id].price ?? 0), 0) : 0;
-  const message = [
-    "Hello SHe THOUGHT, I would like to order:",
-    "",
-    ...shop.bag.map((line, idx) => {
-      const p = productById[line.id];
-      const linePrice = p.price != null ? ` — ${money(p.price * line.quantity)}` : "";
-      return `${idx + 1}. ${p.name}\n   Color: ${line.color} | Size: ${line.size} | Qty: ${line.quantity}${linePrice}`;
-    }),
-    "",
-    ...(allPriced ? [`Total: ${money(total)}`, ""] : []),
-    allPriced ? "Please confirm availability and delivery details." : "Please confirm price, availability, and delivery details.",
-  ].join("\n");
+  const message = formatOrderMessage(shop.bag.map(line => {
+    const p = productById[line.id];
+    return { name: p.name, color: line.color, size: line.size, quantity: line.quantity, price: p.price };
+  }));
   const cleanNumber = whatsappNumber.replace(/\D/g, "");
   const whatsappUrl = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`;
   return <>

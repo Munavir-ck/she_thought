@@ -43,6 +43,7 @@ const apparel = ["XS", "S", "M", "L", "XL"];
 const guideSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL"];
 const iraniKaftanCopy = {
   price: 799,
+  mrp: 999,
   sizes: ["Free Size"],
   description: "✨ Irani Kaftan ✨\nEffortless comfort with a timeless vibe 🤍",
   highlights: [
@@ -186,8 +187,15 @@ export const looks: Look[] = [
     name: "Coastal Pinstripe", model: "/looks/navy-pinstripe-dress-model.webp",
     pieces: [
       {
-        id: "navy-pinstripe-dress", name: "Pinstripe Shirt Dress", category: "Shirt Dresses",
-        colors: ["Navy", "Burgundy", "Blue"], sizes: apparel, pin: { x: 50, y: 42 },
+        id: "navy-pinstripe-dress", name: "Pinstripe Shirt Dress", category: "Shirt Dresses", price: 799, mrp: 999,
+        colors: ["Navy", "Burgundy", "Blue"], sizes: apparel,
+        description: "✨ Striped Kaftan ✨\nA perfect blend of comfort & effortless style 🤍",
+        highlights: [
+          "Flowy, graceful 58-length striped kaftan — perfect for everyday wear or a casual outing",
+          "Length: 58 inches",
+        ],
+        note: "Comfortable · Stylish · Easy to Wear 💫",
+        pin: { x: 50, y: 42 },
         variants: {
           Navy: {
             dressImage: "/looks/navy-pinstripe-detail-1.webp",
@@ -218,7 +226,7 @@ export const looks: Look[] = [
   {
     name: "Polka Dot", model: "/looks/dot-coral-model.webp",
     pieces: [{
-      id: "polka-dot-maxi", name: "Polka Dot Lace-Back Maxi", category: "Polka Dot Dresses",
+      id: "polka-dot-maxi", name: "Polka Dot Lace-Back Maxi", category: "Polka Dot Dresses", price: 999, mrp: 1599,
       sizes: ["Free Size (up to XXL)"], colors: ["Coral", "Lilac", "Yellow"],
       description: "✨ Dotted Gown ✨\nSimple · Elegant · Beautiful\nA soft & stylish dotted gown perfect for everyday looks and special moments 🤍",
       highlights: [
@@ -227,11 +235,18 @@ export const looks: Look[] = [
       ],
       pin: { x: 50, y: 38 },
       variants: {
-        Yellow: { dressImage: "/looks/dot-yellow-model.webp", modelImage: "/looks/dot-yellow-model.webp", comingSoon: true },
+        Yellow: {
+          dressImage: "/looks/dot-yellow-editorial.webp",
+          detailImages: ["/looks/dot-yellow-editorial.webp"],
+          comingSoon: true,
+        },
         Lilac: {
           dressImage: "/looks/dot-lilac-detail-1.webp",
           modelImage: "/looks/dot-lilac-model.webp",
-          detailImages: ["/looks/dot-lilac-detail-1.webp"],
+          detailImages: [
+            "/looks/dot-lilac-detail-1.webp",
+            "/looks/dot-lilac-detail-2.webp",
+          ],
         },
         Coral: {
           dressImage: "/looks/dot-coral-editorial-1.webp",
@@ -298,7 +313,7 @@ export const looks: Look[] = [
   {
     name: "Fine Pinstripe Irani", model: "/looks/ash-pinstripe-irani.webp", runway: false,
     pieces: [{
-      id: "ash-pinstripe-irani", name: "Fine Pinstripe Cuffed Irani Dress", category: "Irani Kaftan",
+      id: "ash-pinstripe-irani", name: "Fine Pinstripe Cuffed Irani Dress", category: "Irani Kaftan", price: 799, mrp: 999,
       sizes: ["Free Size"], colors: ["Ash Slate"], pin: { x: 50, y: 42 },
       variants: {
         "Ash Slate": {
