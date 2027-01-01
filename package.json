@@ -11,25 +11,25 @@
     "test": "node tests/runway.mjs && node tests/polish.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "latest",
+    "@fontsource-variable/manrope": "latest",
+    "@vercel/analytics": "^2.0.1",
+    "framer-motion": "^12.0.0",
+    "lucide-react": "latest",
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "framer-motion": "^12.0.0",
-    "lucide-react": "latest",
-    "@fontsource-variable/cormorant-garamond": "latest",
-    "@fontsource-variable/manrope": "latest",
     "sharp": "latest"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
-    "tailwindcss": "^4.1.0",
-    "typescript": "^5.9.0",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.0.0",
-    "playwright": "latest"
+    "playwright": "latest",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.0"
   }
 }
-
